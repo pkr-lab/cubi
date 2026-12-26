@@ -117,4 +117,4 @@ In Argumenten sind diese Platzhalter erlaubt: `{repo}`, `{base}`, `{head}`, `{tm
 
 Screenshot für die Entwicklung: `cargo build --features screenshot`, dann `CUBI_DESKTOP_SCREENSHOT=bild.png cubi-desktop --bereich helm`.
 
-Doku: [cubi-desktop](https://github.com/pkr-lab/pkr-lab-docs/blob/main/cubi/desktop.md)
+Doku: [cubi-desktop](https://github.com/pkr-lab/docs/blob/main/cubi/01000_Nutzung/01005_Desktop.md)
