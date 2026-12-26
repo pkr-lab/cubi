@@ -1,0 +1,17 @@
+name: Docs-Links
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  docs-links:
+    uses: pkr-lab/.github/.github/workflows/docs-links.yml@9ffc4763e9ba4e1f05e466859ee1eff2509ee909 # v1.3.0
