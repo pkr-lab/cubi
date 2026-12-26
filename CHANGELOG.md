@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/pkr-lab/cubi/compare/v1.7.0...v1.7.1) (2026-12-26)
+
+### Documentation
+
+* **cubi:** Links auf pkr-lab/docs korrigieren und prüfen ([58a9304](https://github.com/pkr-lab/cubi/commit/58a93043cec2c663e6e069ceb6bb4e5666a1ea96))
+
 ## [1.7.0](https://github.com/pkr-lab/cubi/compare/v1.6.0...v1.7.0) (2026-11-15)
 
 ### Features
