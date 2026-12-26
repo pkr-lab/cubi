@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   release:
-    uses: pkr-lab/.github/.github/workflows/release.yml@e44248cf042c1ec7d3d0aa0f99765c40b5565765 # v1.0.1
+    uses: pkr-lab/.github/.github/workflows/release.yml@3da0ca8024bd3ee87bfc0a03db089170d8ed531c # v1.4.0
     with:
       build-script: .github/release/build.sh
       assets: '["dist/*.tar.gz"]'
