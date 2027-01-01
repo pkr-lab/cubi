@@ -478,7 +478,7 @@ impl ArgoCd {
                             .get("finishedAt")
                             .and_then(Value::as_str)
                             .and_then(parse_iso)
-                            .map_or("-".into(), |t| age(&t.to_rfc3339()));
+                            .map_or("-".into(), |t| age(&t.to_string()));
                         row(
                             "Letzter Sync",
                             format!(

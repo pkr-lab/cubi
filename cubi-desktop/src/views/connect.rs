@@ -22,7 +22,7 @@ pub fn group_title(key: &str) -> String {
     }
 }
 
-pub fn groups(section: &serde_yaml_ng::Mapping) -> Result<Vec<(String, Vec<Target>)>, String> {
+pub fn groups(section: &serde_norway::Mapping) -> Result<Vec<(String, Vec<Target>)>, String> {
     if section.is_empty() {
         return Err("Keine Connect-Ziele in targets.yaml".into());
     }
@@ -191,14 +191,14 @@ mod tests {
 
     #[test]
     fn groups_and_describe() {
-        let m: serde_yaml_ng::Mapping = serde_yaml_ng::from_str(
+        let m: serde_norway::Mapping = serde_norway::from_str(
             "vm:\n  - name: a\n    ssh: b\nhosts:\n  - name: c\n    ssh: d\n",
         )
         .unwrap();
         let g = groups(&m).unwrap();
         assert_eq!(group_title(&g[0].0), "VM");
         assert_eq!(group_title(&g[1].0), "Hosts");
-        let bad: serde_yaml_ng::Mapping = serde_yaml_ng::from_str("vm:\n  - name: a\n").unwrap();
+        let bad: serde_norway::Mapping = serde_norway::from_str("vm:\n  - name: a\n").unwrap();
         assert!(groups(&bad).is_err());
         assert_eq!(
             describe_from("user pi\nhostname 10.0.0.1\nhostname x\n"),

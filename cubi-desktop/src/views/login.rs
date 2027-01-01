@@ -15,16 +15,16 @@ pub struct Row {
 }
 
 fn fmt_ts(ts: i64) -> String {
-    chrono::DateTime::from_timestamp(ts, 0)
-        .map(|d| {
-            d.with_timezone(&chrono::Local)
-                .format("%Y-%m-%d %H:%M")
+    jiff::Timestamp::from_second(ts)
+        .map(|t| {
+            t.to_zoned_datetime(jiff::tz::TimeZone::system())
+                .strftime("%Y-%m-%d %H:%M")
                 .to_string()
         })
         .unwrap_or_default()
 }
 
-pub fn argocd_row(ctx: &Context, cfg: &serde_yaml_ng::Value, now: i64) -> Row {
+pub fn argocd_row(ctx: &Context, cfg: &serde_norway::Value, now: i64) -> Row {
     let (ok, status) = if ctx.core {
         (true, "Core-Modus, kein Login nötig".to_string())
     } else {
@@ -150,7 +150,7 @@ impl super::View for Login {
                 .and_then(argo::configured_contexts);
             self.rows.spawn(cx, async move {
                 let cfg = argo::read_argocd_config();
-                let now = chrono::Utc::now().timestamp();
+                let now = jiff::Timestamp::now().as_second();
                 let mut rows: Vec<Row> =
                     contexts?.iter().map(|c| argocd_row(c, &cfg, now)).collect();
                 let (g, t) = tokio::join!(github_row(), tailscale_row());
@@ -321,6 +321,6 @@ mod tests {
             insecure: false,
             username: None,
         };
-        assert!(argocd_row(&core, &serde_yaml_ng::Value::Null, 0).ok);
+        assert!(argocd_row(&core, &serde_norway::Value::Null, 0).ok);
     }
 }

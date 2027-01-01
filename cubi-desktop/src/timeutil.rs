@@ -1,21 +1,24 @@
-use chrono::{DateTime, Datelike, FixedOffset, Utc};
+use jiff::Timestamp;
+use jiff::civil::DateTime;
+use jiff::tz::TimeZone;
 
-pub fn parse_iso(value: &str) -> Option<DateTime<Utc>> {
+pub fn parse_iso(value: &str) -> Option<Timestamp> {
     if value.is_empty() {
         return None;
     }
-    let parsed = DateTime::parse_from_rfc3339(value)
-        .map(|d| d.with_timezone(&Utc))
+    let parsed = value
+        .parse::<Timestamp>()
         .or_else(|_| {
-            chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S%.f")
-                .map(|n| n.and_utc())
+            DateTime::strptime("%Y-%m-%dT%H:%M:%S%.f", value)
+                .and_then(|n| n.to_zoned_datetime(TimeZone::UTC))
+                .map(|z| z.timestamp())
         })
         .ok()?;
-    (parsed.year() >= 2000).then_some(parsed)
+    (parsed.to_zoned_datetime(TimeZone::UTC).year() >= 2000).then_some(parsed)
 }
 
-pub fn age_since(then: DateTime<Utc>, now: DateTime<Utc>) -> String {
-    let seconds = (now - then).num_seconds().max(0);
+pub fn age_since(then: Timestamp, now: Timestamp) -> String {
+    let seconds = now.duration_since(then).as_secs().max(0);
     for (limit, unit) in [(86400, "d"), (3600, "h"), (60, "m")] {
         if seconds >= limit {
             return format!("{}{unit}", seconds / limit);
@@ -25,7 +28,7 @@ pub fn age_since(then: DateTime<Utc>, now: DateTime<Utc>) -> String {
 }
 
 pub fn age(value: &str) -> String {
-    parse_iso(value).map_or_else(|| "-".into(), |t| age_since(t, Utc::now()))
+    parse_iso(value).map_or_else(|| "-".into(), |t| age_since(t, Timestamp::now()))
 }
 
 pub fn helm_updated_age(value: &str) -> String {
@@ -34,8 +37,8 @@ pub fn helm_updated_age(value: &str) -> String {
         return "-".into();
     };
     let t = t.split('.').next().unwrap_or(t);
-    DateTime::<FixedOffset>::parse_from_str(&format!("{d} {t} {z}"), "%Y-%m-%d %H:%M:%S %z")
-        .map(|p| age_since(p.with_timezone(&Utc), Utc::now()))
+    Timestamp::strptime("%Y-%m-%d %H:%M:%S %z", format!("{d} {t} {z}"))
+        .map(|p| age_since(p, Timestamp::now()))
         .unwrap_or_else(|_| "-".into())
 }
 
