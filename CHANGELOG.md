@@ -1,3 +1,9 @@
+## [1.7.2](https://github.com/pkr-lab/cubi/compare/v1.7.1...v1.7.2) (2027-01-01)
+
+### Bug Fixes
+
+* **cubi:** ungepflegte cargo-abhängigkeiten ersetzen ([40c17ea](https://github.com/pkr-lab/cubi/commit/40c17ea9fb4e95bf48da6aa473fd3db8848a560f))
+
 ## [1.7.1](https://github.com/pkr-lab/cubi/compare/v1.7.0...v1.7.1) (2026-12-26)
 
 ### Documentation
