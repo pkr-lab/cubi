@@ -2,8 +2,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use chrono::NaiveDate;
-use serde_yaml_ng::Value;
+use jiff::civil::Date;
+use serde_norway::Value;
 
 use crate::cubi_config::{CubiConfig, as_str, cubi_root};
 use crate::precheck::config::expand_home;
@@ -31,21 +31,25 @@ pub struct Token {
     pub hint: String,
     pub overlap: bool,
     pub blast_radius: String,
-    pub issued: Option<NaiveDate>,
-    pub expires: Option<NaiveDate>,
+    pub issued: Option<Date>,
+    pub expires: Option<Date>,
     pub max_age_days: Option<i64>,
     pub live_check: Option<String>,
 }
 
 impl Token {
-    pub fn due(&self) -> Option<NaiveDate> {
-        self.expires
-            .or_else(|| Some(self.issued? + chrono::Duration::days(self.max_age_days?)))
+    pub fn due(&self) -> Option<Date> {
+        self.expires.or_else(|| {
+            let age = jiff::Span::new().try_days(self.max_age_days?).ok()?;
+            self.issued?.checked_add(age).ok()
+        })
     }
-    pub fn days_left(&self, today: NaiveDate) -> Option<i64> {
-        self.due().map(|d| (d - today).num_days())
+    pub fn days_left(&self, today: Date) -> Option<i64> {
+        self.due()
+            .and_then(|d| today.until(d).ok())
+            .map(|s| i64::from(s.get_days()))
     }
-    pub fn urgency(&self, today: NaiveDate) -> u8 {
+    pub fn urgency(&self, today: Date) -> u8 {
         match self.days_left(today) {
             None => 1,
             Some(l) if l <= URGENT => 0,
@@ -55,8 +59,8 @@ impl Token {
     }
 }
 
-pub fn today() -> NaiveDate {
-    chrono::Local::now().date_naive()
+pub fn today() -> Date {
+    jiff::ZonedDateTime::now().date()
 }
 
 pub fn repo_root(cfg: Option<&CubiConfig>) -> Result<PathBuf> {
@@ -106,12 +110,12 @@ pub fn resolve_runbook(cfg: Option<&CubiConfig>, value: &str) -> Result<PathBuf>
     }
 }
 
-fn parse_date(v: Option<&Value>) -> Result<Option<NaiveDate>> {
+fn parse_date(v: Option<&Value>) -> Result<Option<Date>> {
     match v {
         None | Some(Value::Null) => Ok(None),
         Some(other) => {
             let s = as_str(other).unwrap_or_default();
-            NaiveDate::parse_from_str(&s, "%Y-%m-%d")
+            Date::strptime("%Y-%m-%d", &s)
                 .map(Some)
                 .with_context(|| format!("Ungültiges Datum im Register: {s:?}"))
         }
@@ -159,7 +163,7 @@ pub fn split_command(cmd: &str) -> Vec<String> {
 }
 
 pub fn parse_register(text: &str) -> Result<Vec<Token>> {
-    let entries: Value = serde_yaml_ng::from_str(text).context("Ungültiges Register")?;
+    let entries: Value = serde_norway::from_str(text).context("Ungültiges Register")?;
     let list = match entries {
         Value::Null => vec![],
         Value::Sequence(s) => s,
@@ -199,7 +203,7 @@ pub fn load(cfg: Option<&CubiConfig>) -> Result<Vec<Token>> {
     parse_register(&text).with_context(|| path.display().to_string())
 }
 
-pub fn validate_date(text: &str) -> Result<NaiveDate> {
+pub fn validate_date(text: &str) -> Result<Date> {
     let t = text.trim();
     let ok = t.len() == 10
         && t.bytes().enumerate().all(|(i, b)| {
@@ -212,14 +216,14 @@ pub fn validate_date(text: &str) -> Result<NaiveDate> {
     if !ok {
         bail!("Datum muss das Format JJJJ-MM-TT haben: {t:?}");
     }
-    NaiveDate::parse_from_str(t, "%Y-%m-%d").with_context(|| format!("Ungültiges Datum: {t:?}"))
+    Date::strptime("%Y-%m-%d", t).with_context(|| format!("Ungültiges Datum: {t:?}"))
 }
 
 pub fn set_dates_text(
     text: &str,
     token_id: &str,
-    issued: NaiveDate,
-    expires: Option<NaiveDate>,
+    issued: Date,
+    expires: Option<Date>,
 ) -> Result<String> {
     let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_string).collect();
     let header = format!("- id: {token_id}");
@@ -253,8 +257,8 @@ pub fn set_dates_text(
 pub fn set_dates(
     cfg: Option<&CubiConfig>,
     token_id: &str,
-    issued: NaiveDate,
-    expires: Option<NaiveDate>,
+    issued: Date,
+    expires: Option<Date>,
 ) -> Result<PathBuf> {
     let path = repo_root(cfg)?.join(REGISTER);
     let text = std::fs::read_to_string(&path)?;
@@ -311,8 +315,8 @@ mod tests {
             vec!["scripts/seal-github-token.sh", "--ns", "a b"]
         );
         assert!(!t[0].overlap);
-        assert_eq!(t[0].due(), NaiveDate::from_ymd_opt(2026, 4, 1));
-        let today = NaiveDate::from_ymd_opt(2026, 3, 30).unwrap();
+        assert_eq!(t[0].due(), Some(jiff::civil::date(2026, 4, 1)));
+        let today = jiff::civil::date(2026, 3, 30);
         assert_eq!(t[0].days_left(today), Some(2));
         assert_eq!(t[0].urgency(today), 0);
         assert_eq!(t[1].mode, "manual");
@@ -321,7 +325,7 @@ mod tests {
 
     #[test]
     fn sets_dates_only_in_block() {
-        let d = NaiveDate::from_ymd_opt(2026, 5, 5).unwrap();
+        let d = jiff::civil::date(2026, 5, 5);
         let out = set_dates_text(REG, "gh-pat", d, None).unwrap();
         assert!(out.contains("  issued: 2026-05-05\n  expires: null\n"));
         assert!(out.contains("- id: other\n  issued: null\n  expires: 2026-02-01"));

@@ -589,7 +589,7 @@ pub struct Context {
 
 pub fn configured_contexts(cfg: &CubiConfig) -> Result<Vec<Context>> {
     let section = cfg.section("argocd");
-    let Some(serde_yaml_ng::Value::Sequence(entries)) = section.get("contexts") else {
+    let Some(serde_norway::Value::Sequence(entries)) = section.get("contexts") else {
         return Ok(vec![]);
     };
     let mut out = Vec::new();
@@ -597,11 +597,11 @@ pub fn configured_contexts(cfg: &CubiConfig) -> Result<Vec<Context>> {
         let get = |k: &str| e.get(k).and_then(as_str);
         let flag = |k: &str| {
             e.get(k)
-                .and_then(serde_yaml_ng::Value::as_bool)
+                .and_then(serde_norway::Value::as_bool)
                 .unwrap_or(false)
         };
         let name = match e {
-            serde_yaml_ng::Value::String(s) => s.clone(),
+            serde_norway::Value::String(s) => s.clone(),
             _ => get("name").filter(|n| !n.is_empty()).ok_or_else(|| {
                 anyhow!("Ungültiger Eintrag in argocd.contexts: name ist Pflicht")
             })?,
@@ -624,11 +624,11 @@ pub fn argocd_config_file() -> PathBuf {
         .join(".config/argocd/config")
 }
 
-pub fn read_argocd_config() -> serde_yaml_ng::Value {
+pub fn read_argocd_config() -> serde_norway::Value {
     std::fs::read_to_string(argocd_config_file())
         .ok()
-        .and_then(|t| serde_yaml_ng::from_str(&t).ok())
-        .unwrap_or(serde_yaml_ng::Value::Null)
+        .and_then(|t| serde_norway::from_str(&t).ok())
+        .unwrap_or(serde_norway::Value::Null)
 }
 
 pub fn current_context() -> String {
@@ -679,7 +679,7 @@ pub fn jwt_exp(token: &str) -> Option<Option<i64>> {
     Some(v.get("exp").and_then(Value::as_i64))
 }
 
-pub fn token_status(config: &serde_yaml_ng::Value, name: &str, now: i64) -> TokenState {
+pub fn token_status(config: &serde_norway::Value, name: &str, now: i64) -> TokenState {
     let find = |list: &str, key: &str, value: &str| {
         config
             .get(list)?
@@ -1645,7 +1645,7 @@ mod tests {
         let payload = "eyJleHAiOjIwMDAwMDAwMDB9";
         let token = format!("h.{payload}.s");
         assert_eq!(jwt_exp(&token), Some(Some(2_000_000_000)));
-        let cfg: serde_yaml_ng::Value = serde_yaml_ng::from_str(&format!(
+        let cfg: serde_norway::Value = serde_norway::from_str(&format!(
             "contexts:\n- name: hs\n  user: u\nusers:\n- name: u\n  auth-token: {token}\n"
         ))
         .unwrap();

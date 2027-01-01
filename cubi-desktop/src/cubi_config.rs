@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use serde_yaml_ng::{Mapping, Value};
+use serde_norway::{Mapping, Value};
 
 #[derive(Debug, Clone)]
 pub struct CubiConfig {
@@ -39,7 +39,7 @@ impl CubiConfig {
     }
 
     pub fn parse(path: PathBuf, text: &str) -> Result<Self> {
-        let value: Value = serde_yaml_ng::from_str(text)
+        let value: Value = serde_norway::from_str(text)
             .with_context(|| format!("Ungültige Config {}", path.display()))?;
         let root = match value {
             Value::Null => Mapping::new(),

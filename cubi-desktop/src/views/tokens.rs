@@ -4,7 +4,7 @@ use crate::cubi_config::CubiConfig;
 use crate::tokens::{self, RULES, Token};
 use crate::ui::{self, Cell, Cx, OutputWindow, TableSpec, Task, Tone};
 
-pub fn due_cell(t: &Token, today: chrono::NaiveDate) -> (String, Tone) {
+pub fn due_cell(t: &Token, today: jiff::civil::Date) -> (String, Tone) {
     match (t.due(), t.days_left(today)) {
         (Some(d), Some(l)) if l < 0 => (format!("{d} · seit {} d abgelaufen", -l), Tone::Bad),
         (Some(d), Some(l)) => (
@@ -327,7 +327,7 @@ impl super::View for Tokens {
                     Cell::muted(&t.service),
                     Cell::pill(&t.mode, mode_tone(&t.mode)),
                     Cell::muted(t.issued.map_or("-".into(), |i| {
-                        format!("{i} · {} d", (today - i).num_days())
+                        format!("{i} · {} d", today.duration_since(i).as_secs() / 86_400)
                     })),
                     Cell::tone(d, tone),
                 ]
